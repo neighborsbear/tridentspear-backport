@@ -7,21 +7,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.KineticWeapon;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 // 아이템별 설정(던지기 피해, 던지기 소리, 돌격 지속시간, 돌격 피해, 돌격 소리)을 config 폴더의 JSON 파일에서 읽는다.
 // 모두 게임이 켜질 때 한 번 읽어 두며, 파일을 고친 뒤에는 게임을 다시 켜야 적용된다.
@@ -39,11 +36,6 @@ public final class TuningConfig {
         public Float chargeDelaySeconds;
         public Float chargeDamageMultiplier;
         public SoundEvent chargeSound;
-
-        public boolean hasChargeSettings() {
-            return chargeStageSeconds != null || chargeDelaySeconds != null
-                    || chargeDamageMultiplier != null || chargeSound != null;
-        }
     }
 
     private static volatile Map<Item, ItemTuning> tuning = Map.of();
@@ -52,7 +44,7 @@ public final class TuningConfig {
     private TuningConfig() {
     }
 
-    // 아직 읽지 않았으면 읽는다. 아이템 등록이 끝난 뒤에 불려야 한다 (기본 컴포넌트를 바꾸는 이벤트 이후)
+    // 아직 읽지 않았으면 읽는다. 아이템 등록이 끝난 뒤에 불려야 한다 (FMLCommonSetupEvent)
     public static synchronized void ensureLoaded() {
         if (loaded) {
             return;
@@ -94,47 +86,37 @@ public final class TuningConfig {
         return t == null ? null : t.throwSound;
     }
 
-    // 돌격 컴포넌트에 설정을 적용한 새 값을 만든다. 설정이 없으면 받은 값을 그대로 돌려준다
-    public static KineticWeapon applyCharge(Item item, KineticWeapon base) {
+    // ---- 돌격 ----
+    // 원래 값(base)을 받아 설정이 있으면 바꾼 값을, 없으면 받은 값을 그대로 돌려준다
+
+    // 돌격이 시작되기까지의 시간(틱)
+    public static int chargeDelayTicks(Item item, int base) {
         ItemTuning t = get(item);
-        if (t == null || !t.hasChargeSettings()) {
-            return base;
-        }
-
-        Optional<KineticWeapon.Condition> dismount = base.dismountConditions();
-        Optional<KineticWeapon.Condition> knockback = base.knockbackConditions();
-        Optional<KineticWeapon.Condition> damage = base.damageConditions();
-        if (t.chargeStageSeconds != null) {
-            // 게임 안의 값은 "시작부터 이 단계가 끝날 때까지"의 누적 시간이다.
-            // 1단계가 끝나는 시각, 2단계가 끝나는 시각, 3단계가 끝나는 시각 순서
-            final int end1 = toTicks(t.chargeStageSeconds[0]);
-            final int end2 = toTicks(t.chargeStageSeconds[0] + t.chargeStageSeconds[1]);
-            final int end3 = toTicks(t.chargeStageSeconds[0] + t.chargeStageSeconds[1] + t.chargeStageSeconds[2]);
-            dismount = dismount.map(c -> withDuration(c, end1));
-            knockback = knockback.map(c -> withDuration(c, end2));
-            damage = damage.map(c -> withDuration(c, end3));
-        }
-
-        int delay = t.chargeDelaySeconds != null ? toTicks(t.chargeDelaySeconds) : base.delayTicks();
-        float multiplier = t.chargeDamageMultiplier != null ? t.chargeDamageMultiplier : base.damageMultiplier();
-        Optional<Holder<SoundEvent>> sound = t.chargeSound != null
-                ? Optional.of(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(t.chargeSound))
-                : base.sound();
-
-        tridentspear.LOGGER.info("[config] charge settings applied to {}: delay={} dismount={} knockback={} damage={} multiplier={}",
-                BuiltInRegistries.ITEM.getKey(item),
-                delay,
-                dismount.map(KineticWeapon.Condition::maxDurationTicks).orElse(0),
-                knockback.map(KineticWeapon.Condition::maxDurationTicks).orElse(0),
-                damage.map(KineticWeapon.Condition::maxDurationTicks).orElse(0),
-                multiplier);
-
-        return new KineticWeapon(base.contactCooldownTicks(), delay, dismount, knockback, damage,
-                base.forwardMovement(), multiplier, sound, base.hitSound());
+        return t == null || t.chargeDelaySeconds == null ? base : toTicks(t.chargeDelaySeconds);
     }
 
-    private static KineticWeapon.Condition withDuration(KineticWeapon.Condition c, int ticks) {
-        return new KineticWeapon.Condition(ticks, c.minSpeed(), c.minRelativeSpeed());
+    // 단계가 끝나는 시각(틱). 게임 안의 값은 "시작부터 이 단계가 끝날 때까지"의 누적 시간이다.
+    // stage 0 = 1단계(탑승 해제), 1 = 2단계(밀치기), 2 = 3단계(피해)
+    public static int chargeStageEndTicks(Item item, int stage, int base) {
+        ItemTuning t = get(item);
+        if (t == null || t.chargeStageSeconds == null) {
+            return base;
+        }
+        float end = 0.0F;
+        for (int i = 0; i <= stage; i++) {
+            end += t.chargeStageSeconds[i];
+        }
+        return toTicks(end);
+    }
+
+    public static float chargeDamageMultiplier(Item item, float base) {
+        ItemTuning t = get(item);
+        return t == null || t.chargeDamageMultiplier == null ? base : t.chargeDamageMultiplier;
+    }
+
+    public static SoundEvent chargeSound(Item item, SoundEvent base) {
+        ItemTuning t = get(item);
+        return t == null || t.chargeSound == null ? base : t.chargeSound;
     }
 
     private static int toTicks(float seconds) {
@@ -176,9 +158,9 @@ public final class TuningConfig {
             tridentspear.LOGGER.warn("[config] {}: entry must be an object; ignored", key);
             return;
         }
-        Identifier id;
+        ResourceLocation id;
         try {
-            id = Identifier.parse(key);
+            id = new ResourceLocation(key);
         } catch (RuntimeException e) {
             tridentspear.LOGGER.warn("[config] {}: invalid item id; ignored", key);
             return;
@@ -188,7 +170,7 @@ public final class TuningConfig {
             tridentspear.LOGGER.info("[config] {}: item not found (mod not installed?); ignored", key);
             return;
         }
-        Item item = BuiltInRegistries.ITEM.getValue(id);
+        Item item = BuiltInRegistries.ITEM.get(id);
 
         JsonObject o = value.getAsJsonObject();
         ItemTuning t = new ItemTuning();
@@ -227,12 +209,12 @@ public final class TuningConfig {
             return null;
         }
         try {
-            Identifier id = Identifier.parse(el.getAsString());
+            ResourceLocation id = new ResourceLocation(el.getAsString());
             if (!BuiltInRegistries.SOUND_EVENT.containsKey(id)) {
                 tridentspear.LOGGER.warn("[config] {}.{}: unknown sound {}; ignored", key, field, id);
                 return null;
             }
-            return BuiltInRegistries.SOUND_EVENT.getValue(id);
+            return BuiltInRegistries.SOUND_EVENT.get(id);
         } catch (RuntimeException e) {
             tridentspear.LOGGER.warn("[config] {}.{}: invalid sound id; ignored", key, field);
             return null;

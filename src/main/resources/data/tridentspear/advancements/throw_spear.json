@@ -2,7 +2,7 @@
   "parent": "minecraft:adventure/spear_many_mobs",
   "display": {
     "icon": {
-      "id": "minecraft:iron_spear"
+      "item": "minecraft:iron_spear"
     },
     "title": {
       "translate": "advancements.tridentspear.throw_spear.title"

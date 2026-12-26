@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.neighborsbear.tridentspear.mixin.backportedspears",
+  "plugin": "com.neighborsbear.tridentspear.compat.SpearModMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "tridentspear.refmap.json",
+  "mixins": [
+    "LungeMixin",
+    "SpearItemMixin",
+    "TridentItemMixin"
+  ],
+  "client": [
+    "LivingEntityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

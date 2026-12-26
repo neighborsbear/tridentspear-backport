@@ -3,29 +3,34 @@ package com.neighborsbear.tridentspear;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.PacketDistributor;
 
 // 던지기 차징 자세를 서버가 확인하고, 근처의 다른 플레이어에게 전달한다
-@EventBusSubscriber(modid = tridentspear.MODID)
+@Mod.EventBusSubscriber(modid = tridentspear.MODID)
 public class ThrowPoseSync {
     // 서버가 기억하는 "지금 던지기 차징 자세인 플레이어와 손"
     private static final Map<UUID, InteractionHand> ACTIVE = new HashMap<>();
 
     // 클라이언트가 보낸 자세 시작/끝을 처리한다
-    public static void handleClientUpdate(final ThrowPosePayload payload, final IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
-            return;
+    public static void handleClientUpdate(ThrowPosePayload payload, Supplier<NetworkEvent.Context> context) {
+        ServerPlayer player = context.get().getSender();
+        if (player != null) {
+            context.get().enqueueWork(() -> update(player, payload));
         }
+        context.get().setPacketHandled(true);
+    }
+
+    private static void update(ServerPlayer player, ThrowPosePayload payload) {
         if (!payload.active()) {
             stop(player);
             return;
@@ -47,7 +52,7 @@ public class ThrowPoseSync {
         return player.isAlive()
                 && player.isUsingItem()
                 && player.getUsedItemHand() == hand
-                && player.getUseItem().has(DataComponents.KINETIC_WEAPON);
+                && ThrowRules.isThrowable(player.getUseItem());
     }
 
     private static void stop(ServerPlayer player) {
@@ -58,15 +63,15 @@ public class ThrowPoseSync {
 
     // 나를 볼 수 있는 다른 플레이어에게만 보낸다 (나 자신은 이미 알고 있다)
     private static void broadcast(ServerPlayer player, boolean active, InteractionHand hand) {
-        PacketDistributor.sendToPlayersTrackingEntity(player,
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player),
                 new ThrowPoseBroadcastPayload(player.getId(), active, hand == InteractionHand.OFF_HAND));
     }
 
     // 매 틱: 아이템 사용을 멈췄거나 죽었거나 손이 바뀌었으면 자세를 끝낸다
     // (클라이언트의 "끝" 알림이 빠져도 다른 사람 화면에 자세가 남지 않게 한다)
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
             return;
         }
         InteractionHand hand = ACTIVE.get(player.getUUID());

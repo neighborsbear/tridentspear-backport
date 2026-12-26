@@ -2,10 +2,16 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.neighborsbear.tridentspear.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "tridentspear.refmap.json",
+  "mixins": [
+    "DamageEnchantmentMixin",
+    "EnchantmentMixin",
+    "PlayerMixin"
+  ],
   "client": [
-    "ItemInHandLayerMixin"
+    "ItemInHandLayerMixin",
+    "PlayerRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

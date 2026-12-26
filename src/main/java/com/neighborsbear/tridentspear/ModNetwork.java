@@ -1,34 +1,39 @@
 package com.neighborsbear.tridentspear;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.Optional;
 
-@EventBusSubscriber(modid = tridentspear.MODID)
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+
 public class ModNetwork {
+    // 네트워크 버전. 패킷 구조를 바꿀 때 올린다
+    private static final String PROTOCOL_VERSION = "1";
 
-    @SubscribeEvent
-    public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        // "2"는 네트워크 버전. 패킷 구조를 바꿀 때 올린다
-        final PayloadRegistrar registrar = event.registrar("2");
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(tridentspear.MODID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals);
 
+    public static void register() {
         // 클라이언트 -> 서버: 던지기 요청
-        registrar.playToServer(
-                ThrowRequestPayload.TYPE,
-                ThrowRequestPayload.STREAM_CODEC,
-                ServerPayloadHandler::handleThrowRequest);
+        CHANNEL.registerMessage(0, ThrowRequestPayload.class,
+                ThrowRequestPayload::encode, ThrowRequestPayload::decode,
+                ServerPayloadHandler::handleThrowRequest,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
         // 클라이언트 -> 서버: 던지기 차징 자세 시작/끝
-        registrar.playToServer(
-                ThrowPosePayload.TYPE,
-                ThrowPosePayload.STREAM_CODEC,
-                ThrowPoseSync::handleClientUpdate);
+        CHANNEL.registerMessage(1, ThrowPosePayload.class,
+                ThrowPosePayload::encode, ThrowPosePayload::decode,
+                ThrowPoseSync::handleClientUpdate,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
         // 서버 -> 클라이언트: 다른 플레이어의 던지기 차징 자세
-        // 받는 쪽 처리는 클라이언트 전용 클래스(ModClientNetwork)에서 등록한다
-        registrar.playToClient(
-                ThrowPoseBroadcastPayload.TYPE,
-                ThrowPoseBroadcastPayload.STREAM_CODEC);
+        CHANNEL.registerMessage(2, ThrowPoseBroadcastPayload.class,
+                ThrowPoseBroadcastPayload::encode, ThrowPoseBroadcastPayload::decode,
+                ThrowPoseBroadcastPayload::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 }
