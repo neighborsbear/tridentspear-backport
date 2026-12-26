@@ -5,6 +5,7 @@
   "plugin": "com.neighborsbear.tridentspear.compat.SpearModMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ItemStackMixin",
     "SpearsMixin"
   ],
   "injectors": {

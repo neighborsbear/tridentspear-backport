@@ -141,8 +141,19 @@ configurations {
 }
 
 dependencies {
-    // 창을 주는 모드(필수). 파일은 Modrinth의 버전 id로 고른다
-    implementation "maven.modrinth:backported-spears:${backported_spears_file}"
+    // 창을 주는 모드. 둘 중 하나만 있으면 된다. 파일은 Modrinth의 버전 id로 고른다
+    def backportedSpears = "maven.modrinth:backported-spears:${backported_spears_file}"
+    def vanillaBackport = ["maven.modrinth:vanillabackport:${vanilla_backport_file}", "maven.modrinth:platform:${platform_file}"]
+    compileOnly backportedSpears
+    vanillaBackport.each { compileOnly it }
+
+    // 개발용 실행에는 하나만 넣는다. 예: ./gradlew runClient -Pspear_mod=vanillabackport
+    if (spear_mod in ['backportedspears', 'both']) {
+        localRuntime backportedSpears
+    }
+    if (spear_mod in ['vanillabackport', 'both']) {
+        vanillaBackport.each { localRuntime it }
+    }
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -157,6 +168,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_license            : mod_license,
             mod_version            : mod_version,
             backported_spears_version_range: backported_spears_version_range,
+            vanilla_backport_version_range: vanilla_backport_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

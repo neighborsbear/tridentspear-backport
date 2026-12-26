@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
 
 // Backported Spears (모드 id: spears). 최신 바닐라와 같은 이름의 컴포넌트를 이 모드가 등록한다
 class BackportedSpearsProvider implements SpearProvider {
@@ -41,11 +42,21 @@ class BackportedSpearsProvider implements SpearProvider {
     // Backported Spears는 이 소리를 서버에서만 내면서 본인을 빼기 때문에, 본인에게는 들리지 않는다.
     // 다른 사람에게 들리는 소리는 그 모드가 내므로 여기서는 본인 것만 낸다
     @Override
-    public void playChargeSoundForSelf(Player player, ItemStack stack) {
+    public void onChargeStart(Player player, ItemStack stack, boolean isTrident) {
         KineticWeapon kinetic = stack.get(Spears.KINETIC_WEAPON);
-        if (kinetic != null) {
+        if (kinetic != null && player.level().isClientSide()) {
             kinetic.playSound(player);
         }
+    }
+
+    // Backported Spears는 돌격 컴포넌트가 있는 모든 아이템의 돌격 판정을 직접 한다
+    @Override
+    public void tickTridentCharge(Player player, ItemStack stack, int remainingTicks) {
+    }
+
+    @Override
+    public UseAnim chargeAnimation() {
+        return UseAnim.NONE;
     }
 
     @Override

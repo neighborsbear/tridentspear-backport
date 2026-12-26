@@ -17,17 +17,28 @@ public class ModEvents {
     @SubscribeEvent
     public static void onUseItemStop(LivingEntityUseItemEvent.Stop event) {
         ItemStack stack = event.getItem();
-        if (ThrowRules.isTrident(stack)) {
+        // 플레이어만 해당한다. 드라운드 같은 몹의 삼지창은 바닐라 그대로 둔다
+        if (event.getEntity() instanceof Player && ThrowRules.isTrident(stack)) {
             // 취소하면 아이템에 "사용을 멈췄다"는 알림이 가지 않아서, 바닐라 던지기와 급류가 실행되지 않는다
             event.setCanceled(true);
         }
     }
 
-    // 돌격(우클릭 차징)을 시작한 본인에게 돌격 소리를 들려준다
+    // 돌격(우클릭 차징)을 시작할 때 돌격 소리를 낸다
     @SubscribeEvent
     public static void onUseItemStart(LivingEntityUseItemEvent.Start event) {
-        if (event.getEntity() instanceof Player player && player.level().isClientSide()) {
-            SpearCompat.get().playChargeSoundForSelf(player, event.getItem());
+        ItemStack stack = event.getItem();
+        if (event.getEntity() instanceof Player player && SpearCompat.get().isSpear(stack)) {
+            SpearCompat.get().onChargeStart(player, stack, ThrowRules.isTrident(stack));
+        }
+    }
+
+    // 삼지창으로 우클릭 차징 중인 매 틱: 창처럼 돌격 판정을 한다
+    @SubscribeEvent
+    public static void onUseItemTick(LivingEntityUseItemEvent.Tick event) {
+        ItemStack stack = event.getItem();
+        if (event.getEntity() instanceof Player player && !player.level().isClientSide() && ThrowRules.isTrident(stack)) {
+            SpearCompat.get().tickTridentCharge(player, stack, event.getDuration());
         }
     }
 

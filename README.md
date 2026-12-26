@@ -12,7 +12,11 @@
 
 - Minecraft 1.21.1
 - NeoForge 21.1.200 이상 (21.1.268에서 테스트)
-- [Backported Spears](https://modrinth.com/mod/backported-spears) 1.8.2 이상
+- 창을 추가하는 모드 하나
+  - [Backported Spears](https://modrinth.com/mod/backported-spears) 1.8.2 이상, 또는
+  - [VanillaBackport](https://modrinth.com/mod/vanillabackport) 1.2 이상 (1.2.2에서 테스트)
+
+두 창 모드는 서로 충돌하므로 하나만 설치하세요.
 
 ## 조작
 
