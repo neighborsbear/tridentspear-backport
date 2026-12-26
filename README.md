@@ -1,10 +1,10 @@
-# Trident Spear (1.20.1)
+# Trident Spear Backport (1.20.1)
 
 <img src="src/main/resources/logo.png" alt="Trident Spear 로고" width="128">
 
-창과 삼지창을 합치는 마인크래프트 모드입니다. 모든 창을 삼지창처럼 던질 수 있고, 삼지창으로도 창처럼 찌르고 돌격할 수 있습니다.
+창과 삼지창을 합치는 마인크래프트 모드 Trident Spear의 1.20.1 백포트입니다. 모든 창을 삼지창처럼 던질 수 있고, 삼지창으로도 창처럼 찌르고 돌격할 수 있습니다.
 
-*Throw any spear like a trident, and jab and charge with a trident like a spear.*
+*1.20.1 backport of Trident Spear. Throw any spear like a trident, and jab and charge with a trident like a spear.*
 
 이 저장소는 옛 마인크래프트 버전용 백포트입니다. 1.21.11 이후 버전은 [tridentspear](https://github.com/neighborsbear/tridentspear)에 있습니다.
 

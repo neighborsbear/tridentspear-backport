@@ -2,18 +2,18 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
-issueTrackerURL="https://github.com/neighborsbear/tridentspear/issues"
+issueTrackerURL="https://github.com/neighborsbear/tridentspear-backport/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-displayURL="https://github.com/neighborsbear/tridentspear"
+displayURL="https://github.com/neighborsbear/tridentspear-backport"
 logoFile="logo.png"
 logoBlur=false
 authors="${mod_authors}"
 description='''
-Merges the spear and the trident. Requires Backported Spears.
+Backport of Trident Spear for Minecraft 1.20.1. Merges the spear and the trident. Requires Backported Spears.
 
 Hold right-click to charge, then hold left-click to throw any spear or trident. Tridents also get the spear's jab and charge attacks. Works with Loyalty, Riptide, Channeling, Fire Aspect and the other enchantments.
 

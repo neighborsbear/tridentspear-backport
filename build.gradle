@@ -9,7 +9,7 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = mod_id
+    archivesName = "${mod_id}-backport"
 }
 
 // 마인크래프트 1.20.1은 Java 17로 돈다
@@ -107,7 +107,7 @@ tasks.named('processResources', ProcessResources).configure {
 }
 
 tasks.named('jar', Jar).configure {
-    // jar 이름: 모드 id-모드 버전-로더-마인크래프트 버전
+    // jar 이름: 모드 id-backport-모드 버전-로더-마인크래프트 버전
     archiveClassifier = "forge-${minecraft_version}"
     manifest {
         attributes([
