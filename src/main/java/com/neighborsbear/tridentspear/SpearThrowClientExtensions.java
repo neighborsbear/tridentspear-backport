@@ -4,16 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.effects.SpearAnimations;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
-// 던지기 차징 중에는 삼지창 던지기 자세를, 삼지창 돌격 중에는 창 자세를 보여준다
+// 던지기 차징 중에는 삼지창 던지기 자세를 보여준다 (돌격 자세는 창을 주는 모드가 그린다)
 public class SpearThrowClientExtensions implements IClientItemExtensions {
 
     // 3인칭 팔 자세
@@ -22,15 +20,7 @@ public class SpearThrowClientExtensions implements IClientItemExtensions {
         // 던지기 차징 중인 손의 팔은 삼지창을 던질 때처럼 머리 위로 든다
         ThrowPoseState.Entry entry = ThrowPoseState.get(entity.getId());
         if (entry != null && entry.hand() == hand) {
-            return HumanoidModel.ArmPose.THROW_TRIDENT;
-        }
-        // 삼지창 계열(사용 모션이 삼지창)로 우클릭 차징(돌격) 중이면 창 자세를 쓴다.
-        // 바닐라는 삼지창을 이 경우에도 삼지창 자세로 처리해서 여기서 바꿔준다.
-        // 삼지창이 아닌 창은 바닐라나 그 모드가 원래 정하는 자세를 존중해서 null을 돌려준다
-        if (stack.getUseAnimation() == ItemUseAnimation.TRIDENT
-                && entity.getUsedItemHand() == hand
-                && entity.getUseItemRemainingTicks() > 0) {
-            return HumanoidModel.ArmPose.SPEAR;
+            return HumanoidModel.ArmPose.THROW_SPEAR;
         }
         // null이면 바닐라가 평소처럼 정한다
         return null;
@@ -66,19 +56,6 @@ public class SpearThrowClientExtensions implements IClientItemExtensions {
             poseStack.mulPose(Axis.YN.rotationDegrees(side * 45.0F));
 
             // true: 바닐라 변환은 건너뛴다 (아이템 그리기는 바닐라가 이어서 한다)
-            return true;
-        }
-
-        // 삼지창으로 우클릭 차징(돌격) 중: 창의 1인칭 돌격 모션을 쓴다
-        if (itemInHand.getUseAnimation() == ItemUseAnimation.TRIDENT
-                && player.isUsingItem()
-                && player.getUseItemRemainingTicks() > 0
-                && player.getUsedItemHand() == hand) {
-            poseStack.translate(side * 0.56F, -0.52F, -0.72F);
-            float useTime = itemInHand.getUseDuration(player)
-                    - (player.getUseItemRemainingTicks() - partialTick + 1.0F);
-            SpearAnimations.firstPersonUse(
-                    player.getTicksSinceLastKineticHitFeedback(partialTick), poseStack, useTime, arm, itemInHand);
             return true;
         }
 

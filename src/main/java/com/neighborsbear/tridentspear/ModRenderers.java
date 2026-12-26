@@ -6,7 +6,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 // 클라이언트에서만 로드된다
-@EventBusSubscriber(modid = tridentspear.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = tridentspear.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ModRenderers {
 
     @SubscribeEvent

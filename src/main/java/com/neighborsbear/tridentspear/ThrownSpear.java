@@ -1,13 +1,11 @@
 package com.neighborsbear.tridentspear;
 
-import java.util.Collection;
-import java.util.List;
-
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,14 +17,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ItemSupplier;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -123,8 +118,8 @@ public class ThrownSpear extends AbstractArrow implements ItemSupplier {
         if (loyalty > 0 && (this.dealtDamage || this.isNoPhysics()) && owner != null) {
             if (!canReturnTo(owner)) {
                 // 주인이 죽었거나 관전 모드면, 그 자리에 아이템을 떨어뜨리고 사라진다
-                if (this.level() instanceof ServerLevel serverLevel && this.pickup == AbstractArrow.Pickup.ALLOWED) {
-                    this.spawnAtLocation(serverLevel, this.getPickupItem(), 0.1F);
+                if (!this.level().isClientSide() && this.pickup == AbstractArrow.Pickup.ALLOWED) {
+                    this.spawnAtLocation(this.getPickupItem(), 0.1F);
                 }
                 this.discard();
             } else {
@@ -132,6 +127,9 @@ public class ThrownSpear extends AbstractArrow implements ItemSupplier {
                 this.setNoPhysics(true);
                 Vec3 toOwner = owner.getEyePosition().subtract(this.position());
                 this.setPosRaw(this.getX(), this.getY() + toOwner.y * 0.015D * loyalty, this.getZ());
+                if (this.level().isClientSide()) {
+                    this.yOld = this.getY();
+                }
                 double acceleration = 0.05D * loyalty;
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.95D).add(toOwner.normalize().scale(acceleration)));
                 if (this.returnTicks == 0) {
@@ -162,12 +160,8 @@ public class ThrownSpear extends AbstractArrow implements ItemSupplier {
 
     // 한 번에 하나의 대상만 맞힌다
     @Override
-    protected Collection<EntityHitResult> findHitEntities(Vec3 start, Vec3 end) {
-        if (this.dealtDamage) {
-            return List.of();
-        }
-        EntityHitResult hit = this.findHitEntity(start, end);
-        return hit != null ? List.of(hit) : List.of();
+    protected EntityHitResult findHitEntity(Vec3 start, Vec3 end) {
+        return this.dealtDamage ? null : super.findHitEntity(start, end);
     }
 
     @Override
@@ -190,15 +184,15 @@ public class ThrownSpear extends AbstractArrow implements ItemSupplier {
 
         this.dealtDamage = true;
 
-        if (target.hurtOrSimulate(source, damage)) {
+        if (target.hurt(source, damage)) {
             // 발전 과제: 던져서 몹에게 피해를 줬으면 발전 과제를 준다
             awardThrowAdvancement();
             if (target.getType() == EntityType.ENDERMAN) {
                 return;
             }
             if (this.level() instanceof ServerLevel serverLevel) {
-                EnchantmentHelper.doPostAttackEffectsWithItemSourceOnBreak(
-                        serverLevel, target, source, this.getWeaponItem(), breakItem -> this.kill(serverLevel));
+                EnchantmentHelper.doPostAttackEffectsWithItemSource(
+                        serverLevel, target, source, this.getWeaponItem());
             }
             if (target instanceof LivingEntity living) {
                 this.doKnockback(living, source);
@@ -222,9 +216,9 @@ public class ThrownSpear extends AbstractArrow implements ItemSupplier {
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        Identifier id = this.getItem().getItem() instanceof TridentItem
-                ? Identifier.withDefaultNamespace("adventure/throw_trident")
-                : Identifier.fromNamespaceAndPath(tridentspear.MODID, "throw_spear");
+        ResourceLocation id = ThrowRules.isTrident(this.getItem())
+                ? ResourceLocation.withDefaultNamespace("adventure/throw_trident")
+                : ResourceLocation.fromNamespaceAndPath(tridentspear.MODID, "throw_spear");
         AdvancementHolder advancement = serverLevel.getServer().getAdvancements().get(id);
         if (advancement == null) {
             return;
@@ -245,16 +239,22 @@ public class ThrownSpear extends AbstractArrow implements ItemSupplier {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
+    public void addAdditionalSaveData(CompoundTag output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("DealtDamage", this.dealtDamage);
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
+    public void readAdditionalSaveData(CompoundTag input) {
         super.readAdditionalSaveData(input);
-        this.dealtDamage = input.getBooleanOr("DealtDamage", false);
+        this.dealtDamage = input.getBoolean("DealtDamage");
         this.entityData.set(DATA_SPEAR_ITEM, this.getPickupItemStackOrigin().copy());
         this.entityData.set(DATA_LOYALTY, loyaltyFromStack(this.getPickupItemStackOrigin()));
+    }
+
+    // 던진 사람에게 돌아오는 창은 멀리 있어도 보여야 한다 (바닐라 삼지창과 같다)
+    @Override
+    public boolean shouldRender(double x, double y, double z) {
+        return true;
     }
 }

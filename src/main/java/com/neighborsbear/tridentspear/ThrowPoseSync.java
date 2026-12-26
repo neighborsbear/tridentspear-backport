@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -47,7 +46,7 @@ public class ThrowPoseSync {
         return player.isAlive()
                 && player.isUsingItem()
                 && player.getUsedItemHand() == hand
-                && player.getUseItem().has(DataComponents.KINETIC_WEAPON);
+                && ThrowRules.isThrowable(player.getUseItem());
     }
 
     private static void stop(ServerPlayer player) {

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.neighborsbear.tridentspear.mixin.backportedspears",
+  "plugin": "com.neighborsbear.tridentspear.compat.SpearModMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "SpearsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
