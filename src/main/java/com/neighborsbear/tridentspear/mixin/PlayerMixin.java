@@ -34,6 +34,11 @@ public abstract class PlayerMixin implements RiptideAttacker {
         this.tridentspear$spinWeapon = weapon;
     }
 
+    @Override
+    public void tridentspear$spinAttack(LivingEntity target) {
+        ((Player) (Object) this).attack(target);
+    }
+
     // 다른 모드가 시작한 돌진에 이전 값이 남지 않게 지운다 (SpearRiptide는 이 다음에 값을 넣는다)
     @Inject(method = "startAutoSpinAttack", at = @At("HEAD"))
     private void tridentspear$resetSpinAttack(int ticks, CallbackInfo ci) {
@@ -49,7 +54,7 @@ public abstract class PlayerMixin implements RiptideAttacker {
         ItemStack mainHand = self.getInventory().getSelected();
         this.tridentspear$spinHitting = true;
         try {
-            self.attack(target);
+            tridentspear$spinAttack(target);
         } finally {
             this.tridentspear$spinHitting = false;
         }

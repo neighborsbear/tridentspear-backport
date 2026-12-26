@@ -13,7 +13,7 @@ logoFile="logo.png"
 logoBlur=false
 authors="${mod_authors}"
 description='''
-Backport of Trident Spear for Minecraft 1.20.1. Merges the spear and the trident. Requires Backported Spears.
+Backport of Trident Spear for Minecraft 1.20.1. Merges the spear and the trident. Requires Backported Spears or VanillaBackport.
 
 Hold right-click to charge, then hold left-click to throw any spear or trident. Tridents also get the spear's jab and charge attacks. Works with Loyalty, Riptide, Channeling, Fire Aspect and the other enchantments.
 
@@ -35,11 +35,17 @@ versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
 
-# 창을 주는 모드. 나중에 다른 모드(VanillaBackport 등)도 지원하면 mandatory를 false로 바꾸고,
-# 둘 다 없을 때의 안내는 SpearCompat에서 처리한다
+# 창을 주는 모드. 둘 중 하나만 있으면 된다. 둘 다 없을 때의 안내는 SpearCompat에서 처리한다
 [[dependencies.${mod_id}]]
 modId="spears"
-mandatory=true
+mandatory=false
 versionRange="${backported_spears_version_range}"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="vanillabackport"
+mandatory=false
+versionRange="${vanilla_backport_version_range}"
 ordering="AFTER"
 side="BOTH"

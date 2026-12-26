@@ -19,6 +19,12 @@ public class tridentspear {
     // 생성자는 인자 없이 둔다. FMLJavaModLoadingContext를 인자로 받는 방식은 NeoForge 1.20.1(47.1.x)에 없다
     @SuppressWarnings("removal")
     public tridentspear() {
+        // 창을 주는 모드는 둘 중 하나만 있으면 되는데, mods.toml로는 그런 조건을 적을 수 없어서 여기서 확인한다
+        String problem = SpearCompat.problem();
+        if (problem != null) {
+            throw new IllegalStateException(problem);
+        }
+
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         // 던져진 창 엔티티를 등록한다
         ModEntities.ENTITY_TYPES.register(modEventBus);

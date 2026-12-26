@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.neighborsbear.tridentspear.mixin.vanillabackport",
+  "plugin": "com.neighborsbear.tridentspear.compat.SpearModMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "tridentspear.refmap.json",
+  "mixins": [
+    "AttackRangeMixin",
+    "KineticWeaponMixin",
+    "PiercingWeaponMixin",
+    "PlayerMixin",
+    "ServerPlayerMixin",
+    "SpearItemMixin",
+    "SwingAnimationMixin",
+    "TridentItemMixin",
+    "UseEffectsMixin"
+  ],
+  "client": [
+    "PlayerRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

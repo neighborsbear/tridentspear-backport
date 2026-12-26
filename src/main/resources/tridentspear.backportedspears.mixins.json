@@ -10,9 +10,6 @@
     "SpearItemMixin",
     "TridentItemMixin"
   ],
-  "client": [
-    "LivingEntityRendererMixin"
-  ],
   "injectors": {
     "defaultRequire": 1
   }

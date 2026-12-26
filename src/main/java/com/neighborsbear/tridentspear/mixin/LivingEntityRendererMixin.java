@@ -1,4 +1,4 @@
-package com.neighborsbear.tridentspear.mixin.backportedspears;
+package com.neighborsbear.tridentspear.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
